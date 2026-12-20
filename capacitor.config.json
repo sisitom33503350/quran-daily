@@ -1,0 +1,6 @@
+{
+  "appId": "com.mypersonal.quranpage",
+  "appName": "صفحة القرآن",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
