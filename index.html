@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صفحة القرآن</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0f5132;--g2:#1b7a4b;--cream:#fbf6e9;--gold:#b8892b;--ink:#1d2b24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,"Noto Naskh Arabic",sans-serif;padding-bottom:90px}
+header{background:var(--g);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;font-size:18px}
+header button{background:none;border:0;font-size:22px;color:#fff}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:#fff;border-radius:18px;padding:22px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.08);border:1px solid #e8dfc6}
+.small{color:var(--gold);font-weight:bold}
+.big{font-size:64px;color:var(--g);font-weight:bold;line-height:1.2}
+.btn{display:block;width:100%;padding:14px;margin-top:12px;border:0;border-radius:14px;background:var(--g);color:#fff;font-size:18px;font-family:inherit}
+.btn.alt{background:var(--gold)}
+.link{background:none;border:0;color:var(--g2);font-size:16px;margin-top:10px;width:100%;font-family:inherit}
+.nav{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px}
+.nav button{background:#fff;border:1px solid #d9cfae;border-radius:10px;padding:8px 14px;font-size:16px;font-family:inherit;color:var(--g)}
+#pno{color:var(--g);font-weight:bold;font-size:18px}
+.quran{background:#fffdf6;border:1px solid #e8dfc6;border-radius:16px;padding:18px 16px;font-family:"Amiri Quran","Scheherazade New","Noto Naskh Arabic",serif;font-size:26px;line-height:2.4;text-align:justify}
+.sura{text-align:center;background:var(--g);color:#fff;border-radius:10px;margin:10px 0;padding:2px 0;font-size:24px}
+.bsm{text-align:center;margin:6px 0}
+.num{color:var(--gold);font-size:22px}
+.ay.on{background:#d8f0df;border-radius:8px}
+#msg{text-align:center;color:#a33;margin-top:12px}
+#bar{position:fixed;bottom:0;left:0;right:0;background:var(--g);color:#fff;display:flex;justify-content:space-around;align-items:center;padding:12px 10px calc(12px + env(safe-area-inset-bottom));font-size:16px}
+#bar button{background:#fff;color:var(--g);border:0;border-radius:50%;width:48px;height:48px;font-size:20px}
+#settings{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+#settings .box{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:400px}
+#settings label{display:block;margin-top:12px;font-weight:bold}
+#settings input{width:100%;padding:12px;font-size:18px;border:1px solid #ccc;border-radius:10px;margin-top:6px;font-family:inherit}
+</style>
+</head>
+<body>
+<header><b>📖 صفحة القرآن اليومية</b><button id="gear">⚙️</button></header>
+<main>
+  <section id="choice" class="card">
+    <div class="small">وصلت صفحة اليوم</div>
+    <div class="big" id="todayNo">1</div>
+    <p>حان وقت وردك اليوم. كيف تحب تقرأها؟</p>
+    <button class="btn" id="bRead">📖 سأقرأها بنفسي</button>
+    <button class="btn alt" id="bListen">🎧 استمع بصوت المنشاوي</button>
+  </section>
+
+  <section id="reader" hidden>
+    <div class="nav">
+      <button id="prev">السابقة</button>
+      <span id="pno"></span>
+      <button id="next">التالية</button>
+    </div>
+    <div id="text" class="quran">جارٍ التحميل...</div>
+    <button class="btn" id="done">✓ تمت القراءة</button>
+    <button class="link" id="toToday">العودة لصفحة اليوم</button>
+  </section>
+  <div id="msg"></div>
+</main>
+
+<div id="bar" hidden>
+  <button id="stop">⏹</button>
+  <span>🎧 الشيخ المنشاوي</span>
+  <button id="play">⏸</button>
+</div>
+
+<div id="settings" hidden>
+  <div class="box">
+    <h3 style="margin:0">الإعدادات</h3>
+    <label>رقم صفحة اليوم (1 - 604)</label>
+    <input id="setPage" type="number" min="1" max="604">
+    <label>وقت التنبيه اليومي</label>
+    <input id="setTime" type="time">
+    <button class="btn" id="save">حفظ</button>
+    <button class="btn alt" id="test">جرّب التنبيه بعد 10 ثوانٍ</button>
+    <button class="link" id="close">إغلاق</button>
+    <div id="setMsg" style="text-align:center;margin-top:8px;color:#1b7a4b"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(3, '0');
+const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const RECITER = 'Minshawy_Murattal_128kbps';
+
+function ymd(d){ return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+let cfg = JSON.parse(localStorage.getItem('cfg') || 'null') || { startPage: 1, time: '08:00', startDate: ymd(new Date()) };
+function saveCfg(){ localStorage.setItem('cfg', JSON.stringify(cfg)); }
+
+function dayIndex(){
+  const [y,m,d] = cfg.startDate.split('-').map(Number);
+  const a = Date.UTC(y, m-1, d);
+  const n = new Date();
+  const b = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+  return Math.max(0, Math.round((b - a) / 864e5));
+}
+function pageFor(offset = 0){ return ((cfg.startPage - 1 + dayIndex() + offset) % 604) + 1; }
+
+let viewPage = pageFor();
+let cur = [], idx = 0;
+const au = new Audio();
+
+function msg(t){ $('#msg').textContent = t || ''; }
+
+async function getPage(n){
+  const k = 'p' + n;
+  const c = localStorage.getItem(k);
+  if (c) return JSON.parse(c);
+  const r = await fetch('https://api.alquran.cloud/v1/page/' + n + '/quran-uthmani');
+  const j = await r.json();
+  if (j.code !== 200) throw new Error('bad');
+  const ay = j.data.ayahs.map(a => ({ s: a.surah.number, sn: a.surah.name, n: a.numberInSurah, t: a.text }));
+  try { localStorage.setItem(k, JSON.stringify(ay)); } catch(e) {}
+  return ay;
+}
+
+function render(ay){
+  let h = '';
+  ay.forEach((a, i) => {
+    let t = a.t;
+    if (a.n === 1) {
+      h += '<div class="sura">' + a.sn + '</div>';
+      if (a.s !== 1 && a.s !== 9) {
+        h += '<div class="bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
+        if (t.startsWith('بِسْمِ')) t = t.split(' ').slice(4).join(' ');
+      }
+    }
+    h += '<span class="ay" id="ay' + i + '">' + t + ' <span class="num">﴿' + toAr(a.n) + '﴾</span></span> ';
+  });
+  $('#text').innerHTML = h;
+}
+
+async function showPage(n){
+  stopAudio();
+  viewPage = n;
+  $('#reader').hidden = false;
+  $('#pno').textContent = 'صفحة ' + toAr(n);
+  $('#text').textContent = 'جارٍ التحميل...';
+  msg('');
+  try {
+    cur = await getPage(n);
+    render(cur);
+    window.scrollTo(0, 0);
+  } catch(e) {
+    cur = [];
+    $('#text').textContent = '';
+    msg('تعذر تحميل الصفحة، تأكد من الإنترنت ثم حاول مرة ثانية.');
+  }
+  getPage(n % 604 + 1).catch(() => {});
+}
+
+/* ===== الصوت ===== */
+function highlight(i){
+  document.querySelectorAll('.ay.on').forEach(e => e.classList.remove('on'));
+  const el = document.getElementById('ay' + i);
+  if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+function playFrom(i){
+  if (!cur.length) return;
+  if (i >= cur.length) { stopAudio(); msg('انتهت التلاوة، تقبّل الله منك 🤍'); return; }
+  idx = i;
+  au.src = 'https://everyayah.com/data/' + RECITER + '/' + pad(cur[i].s) + pad(cur[i].n) + '.mp3';
+  au.play().catch(() => msg('تعذر تشغيل الصوت، تأكد من الإنترنت.'));
+  highlight(i);
+  $('#bar').hidden = false;
+  $('#play').textContent = '⏸';
+}
+au.onended = () => playFrom(idx + 1);
+au.onerror = () => msg('تعذر تشغيل الصوت، تأكد من الإنترنت.');
+function stopAudio(){
+  au.pause();
+  au.removeAttribute('src');
+  idx = 0;
+  document.querySelectorAll('.ay.on').forEach(e => e.classList.remove('on'));
+  $('#bar').hidden = true;
+}
+function toggleAudio(){
+  if (!au.src) { playFrom(0); return; }
+  if (au.paused) { au.play(); $('#play').textContent = '⏸'; }
+  else { au.pause(); $('#play').textContent = '▶'; }
+}
+
+/* ===== التنبيهات ===== */
+const LN = () => (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())
+  ? Capacitor.Plugins.LocalNotifications : null;
+
+async function ensurePerm(ln){
+  let p = await ln.checkPermissions();
+  if (p.display !== 'granted') p = await ln.requestPermissions();
+  return p.display === 'granted';
+}
+
+async function schedule(){
+  const ln = LN(); if (!ln) return;
+  try {
+    if (!(await ensurePerm(ln))) { $('#setMsg').textContent = 'فعّل إذن الإشعارات للتطبيق من إعدادات الهاتف'; return; }
+    await ln.createChannel({ id: 'daily', name: 'صفحة اليوم', importance: 4, visibility: 1, vibration: true });
+    const pend = await ln.getPending();
+    const old = pend.notifications.filter(x => x.id >= 1000);
+    if (old.length) await ln.cancel({ notifications: old });
+    const [hh, mm] = cfg.time.split(':').map(Number);
+    const now = new Date();
+    const list = [];
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0);
+      if (d <= now) continue;
+      list.push({
+        id: 1000 + i,
+        title: '📖 صفحة اليوم من القرآن',
+        body: 'وصلت صفحة رقم ' + toAr(pageFor(i)) + ' — اقرأها أو استمع إليها بصوت المنشاوي',
+        schedule: { at: d, allowWhileIdle: true },
+        channelId: 'daily'
+      });
+    }
+    if (list.length) await ln.schedule({ notifications: list });
+  } catch(e) { console.log(e); }
+}
+
+async function testNotif(){
+  const ln = LN();
+  if (!ln) { $('#setMsg').textContent = 'التجربة تعمل داخل تطبيق الأندرويد فقط'; return; }
+  try {
+    if (!(await ensurePerm(ln))) { $('#setMsg').textContent = 'فعّل إذن الإشعارات للتطبيق من إعدادات الهاتف'; return; }
+    await ln.createChannel({ id: 'daily', name: 'صفحة اليوم', importance: 4, visibility: 1, vibration: true });
+    await ln.schedule({ notifications: [{
+      id: 999, title: '📖 تجربة التنبيه',
+      body: 'وصلت صفحة رقم ' + toAr(pageFor()) + ' — اقرأها أو استمع إليها',
+      schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }, channelId: 'daily'
+    }]});
+    $('#setMsg').textContent = 'سيصلك التنبيه بعد 10 ثوانٍ، اخرج من التطبيق وانتظر.';
+  } catch(e) { $('#setMsg').textContent = 'حدث خطأ في التنبيه'; }
+}
+
+/* ===== الأزرار ===== */
+function showChoice(){
+  $('#todayNo').textContent = toAr(pageFor());
+  $('#choice').hidden = false;
+}
+$('#bRead').onclick = async () => { $('#choice').hidden = true; await showPage(pageFor()); };
+$('#bListen').onclick = async () => { $('#choice').hidden = true; await showPage(pageFor()); playFrom(0); };
+$('#prev').onclick = () => showPage(viewPage === 1 ? 604 : viewPage - 1);
+$('#next').onclick = () => showPage(viewPage % 604 + 1);
+$('#toToday').onclick = () => showPage(pageFor());
+$('#done').onclick = () => {
+  localStorage.setItem('done', ymd(new Date()));
+  const c = (+localStorage.getItem('count') || 0) + 1;
+  localStorage.setItem('count', c);
+  msg('بارك الله فيك ✓ عدد الأيام التي قرأتها: ' + toAr(c));
+};
+$('#play').onclick = toggleAudio;
+$('#stop').onclick = stopAudio;
+
+$('#gear').onclick = () => {
+  $('#setPage').value = pageFor();
+  $('#setTime').value = cfg.time;
+  $('#setMsg').textContent = '';
+  $('#settings').hidden = false;
+};
+$('#close').onclick = () => { $('#settings').hidden = true; };
+$('#save').onclick = async () => {
+  let p = parseInt($('#setPage').value, 10);
+  if (!(p >= 1 && p <= 604)) { $('#setMsg').textContent = 'اكتب رقمًا من 1 إلى 604'; return; }
+  cfg = { startPage: p, time: $('#setTime').value || '08:00', startDate: ymd(new Date()) };
+  saveCfg();
+  await schedule();
+  $('#setMsg').textContent = 'تم الحفظ ✓';
+  showChoice();
+  $('#reader').hidden = true;
+  stopAudio();
+};
+$('#test').onclick = testNotif;
+
+/* ===== تشغيل التطبيق ===== */
+saveCfg();
+showChoice();
+schedule();
+const ln0 = LN();
+if (ln0) ln0.addListener('localNotificationActionPerformed', () => { showChoice(); });
+</script>
+</body>
+</html>
